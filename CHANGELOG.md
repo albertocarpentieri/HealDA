@@ -8,6 +8,10 @@ All notable changes are documented in this file. The format is based on
 
 ### Added
 
+- `scripts/low_latency/`: download and preprocessing of low-latency observations (the WMO
+  WIS2 global cache, NOAA's GFS-cutoff dumps, the NWS METAR cycle files and the GOES and
+  Himawari wind products) into `DAModel.run_analysis` tables, for analyses run before
+  the GDAS dump is posted; `scripts/low_latency/README.md`.
 - Training presets as YAML: `src/healda/configs/loops/<name>.yaml`, one file per preset
   naming the preset it `extends`, the fields it changes and its aliases, loaded into
   `healda.cli.train.LOOPS` by `healda.training.presets`. `healda-train --config` takes a
