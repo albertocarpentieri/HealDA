@@ -54,10 +54,20 @@ def tasks_for(sensor, cycle, files, index):
 
 
 def harmonize(table, reference_schema):
+    from healda.observations.schema import SOURCE_QUALITY_FLAGS
+
+    # A source quality flag the WIS2 file does not carry (CrIS scan_quality) is null,
+    # which the loader reads as unflagged.
+    flags = {
+        name.split(".")[0] for names in SOURCE_QUALITY_FLAGS.values() for name in names
+    }
     columns = []
     for field in reference_schema:
         if field.name not in table.column_names:
-            raise ValueError(f"missing column {field.name}")
+            if field.name not in flags:
+                raise ValueError(f"missing column {field.name}")
+            columns.append(pa.nulls(table.num_rows, field.type))
+            continue
         column = table[field.name]
         columns.append(column.cast(field.type) if column.type != field.type else column)
     return pa.Table.from_arrays(columns, schema=reference_schema)

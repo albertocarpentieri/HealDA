@@ -252,11 +252,16 @@ time (next step), because they depend on the arrival cutoff.
 
 ### 4. Run the analysis
 
+The tables are in the schema of this repository's `healda`; run the analysis with it.
+An older `healda` does not read the IASI and CrIS tables, whose channel columns hold
+brightness temperature (`brightness_temperature__ch_NNNNN`).
+
 GDAS tables for the frames before the analysis time, WIS2 observations that had arrived
 one hour after it for the last frame:
 
 ```python
 import glob
+import os
 
 import numpy as np
 import pandas as pd
@@ -300,10 +305,13 @@ if amv is not None:
     inputs["satwnd"][T] = like(amv, next(iter(noaa["satwnd"].values())))
 
 # Radiances: NOAA tables before T, WIS2 footprints that had arrived by the cutoff at T.
+# IASI has NOAA tables only: it contributes to the frames before T.
 satellite = {}
-for sensor in ("atms", "amsua", "mhs", "cris"):
+for sensor in ("atms", "amsua", "mhs", "cris", "iasi"):
     cycles = tables.read_cycle_tables(f"tables/gdas/{sensor}")
     satellite[sensor] = {c: t for c, t in cycles.items() if c < T}
+    if not os.path.exists(f"tables/wis2/{sensor}/{T:%Y%m%d%H}.parquet"):
+        continue
     table = tables.read_cycle_tables(f"tables/wis2/{sensor}", [T])[T]
     arrival = np.load(f"tables/wis2/{sensor}/{T:%Y%m%d%H}_arrival.npy")
     satellite[sensor][T] = table.filter(pa.array(arrival <= np.datetime64(cutoff)))
